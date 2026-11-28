@@ -738,6 +738,42 @@ void IntMatrix::eliminateColumnUsingRow(unsigned col,
   assert(target[col] == 0 && "column should have been eliminated");
 }
 
+SmallVector<unsigned, 8> IntMatrix::rowReduce(ArrayRef<unsigned> cols) {
+  SmallVector<unsigned, 8> pivotCols;
+  unsigned numRows = getNumRows();
+  unsigned pivotRow = 0;
+  for (unsigned col : cols) {
+    assert(col < getNumColumns() && "column out of bounds");
+    if (pivotRow == numRows)
+      break;
+    std::optional<unsigned> foundRow;
+    for (unsigned r = pivotRow; r < numRows; ++r) {
+      if (at(r, col) != 0) {
+        foundRow = r;
+        break;
+      }
+    }
+    if (!foundRow)
+      continue;
+    swapRows(*foundRow, pivotRow);
+    normalizeRow(pivotRow);
+    // Only rows other than `pivotRow` are modified below, so this view stays
+    // valid.
+    ArrayRef<DynamicAPInt> pivot = getRow(pivotRow);
+    for (unsigned r = 0; r < numRows; ++r) {
+      if (r == pivotRow)
+        continue;
+      if (at(r, col) != 0) {
+        eliminateColumnUsingRow(col, pivot, r);
+        normalizeRow(r);
+      }
+    }
+    pivotCols.emplace_back(col);
+    ++pivotRow;
+  }
+  return pivotCols;
+}
+
 DynamicAPInt IntMatrix::determinant(IntMatrix *inverse) const {
   assert(nRows == nColumns &&
          "determinant can only be calculated for square matrices!");
