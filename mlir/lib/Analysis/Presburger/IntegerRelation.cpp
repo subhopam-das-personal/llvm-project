@@ -1594,7 +1594,11 @@ void IntegerRelation::gistAligned(const IntegerRelation &ctx) {
   // (i.e., the combined equalities) is obviously empty, which may only become
   // apparent after Gaussian elimination.
   {
-    IntegerRelation combined = *this;
+    IntegerRelation combined(/*numReservedInequalities=*/0,
+                             getNumEqualities() + ctx.getNumEqualities(),
+                             getNumCols(), getSpace());
+    for (unsigned i = 0, e = getNumEqualities(); i < e; ++i)
+      combined.addEquality(getEquality(i));
     for (unsigned i = 0, e = ctx.getNumEqualities(); i < e; ++i)
       combined.addEquality(ctx.getEquality(i));
     combined.gaussianEliminate();
