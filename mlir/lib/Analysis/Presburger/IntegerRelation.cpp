@@ -1280,9 +1280,12 @@ void IntegerRelation::reduceUsingEqualities(const IntegerRelation &eqs) {
   }
 
   // Eliminate each pivot column from every constraint of `this`. Since the
-  // pivot rows are in reduced form, no pivot column is reintroduced.
-  for (auto [pivotRow, pivotCol] : llvm::enumerate(pivotCols))
+  // pivot rows are in reduced form, no pivot column is reintroduced. Normalize
+  // after each pivot to avoid intermediate coefficient blowup.
+  for (auto [pivotRow, pivotCol] : llvm::enumerate(pivotCols)) {
     eliminateVarUsingEquality(pivotCol, ctxEqs.getRow(pivotRow));
+    normalizeConstraintsByGCD();
+  }
 
   removeTrivialRedundancy();
   removeTrivialEqualities();
@@ -1679,8 +1682,12 @@ void IntegerRelation::gistAligned(const IntegerRelation &ctx) {
     SmallVector<unsigned, 8> pivotCols = equalities.rowReduce(cols);
     for (auto [pivotRow, pivotCol] : llvm::enumerate(pivotCols)) {
       ArrayRef<DynamicAPInt> pivot = getEquality(pivotRow);
-      for (unsigned i = 0, e = getNumInequalities(); i < e; ++i)
-        inequalities.eliminateColumnUsingRow(pivotCol, pivot, i);
+      for (unsigned i = 0, e = getNumInequalities(); i < e; ++i) {
+        if (atIneq(i, pivotCol) != 0) {
+          inequalities.eliminateColumnUsingRow(pivotCol, pivot, i);
+          inequalities.normalizeRow(i);
+        }
+      }
     }
     // The rows after `pivotCols.size()` are now constant; a non-zero constant
     // means that the set is empty.
