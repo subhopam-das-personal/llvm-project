@@ -9,6 +9,7 @@
 #include "mlir/Analysis/Presburger/Matrix.h"
 #include "mlir/Analysis/Presburger/Fraction.h"
 #include "mlir/Analysis/Presburger/Utils.h"
+#include "llvm/ADT/STLExtras.h"
 #include "llvm/Support/MathExtras.h"
 #include "llvm/Support/raw_ostream.h"
 #include <algorithm>
@@ -739,11 +740,13 @@ void IntMatrix::eliminateColumnUsingRow(unsigned col,
 }
 
 SmallVector<unsigned, 8> IntMatrix::rowReduce(ArrayRef<unsigned> cols) {
+  assert(llvm::all_of(cols,
+                      [this](unsigned col) { return col < getNumColumns(); }) &&
+         "column out of bounds");
   SmallVector<unsigned, 8> pivotCols;
   unsigned numRows = getNumRows();
   unsigned pivotRow = 0;
   for (unsigned col : cols) {
-    assert(col < getNumColumns() && "column out of bounds");
     if (pivotRow == numRows)
       break;
     std::optional<unsigned> foundRow;

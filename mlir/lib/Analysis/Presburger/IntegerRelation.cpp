@@ -1222,7 +1222,9 @@ void IntegerRelation::removeRedundantConstraintsFromSimplex(
 
 void IntegerRelation::eliminateVarUsingEquality(unsigned col,
                                                 ArrayRef<DynamicAPInt> eq) {
+  assert(eq.size() == getNumCols() && "equality has wrong size");
   assert(col < getNumVars() && "column must be a variable");
+  assert(eq[col] != 0 && "equality must have non-zero coefficient at col");
   for (unsigned i = 0, e = getNumEqualities(); i < e; ++i)
     equalities.eliminateColumnUsingRow(col, eq, i);
   for (unsigned i = 0, e = getNumInequalities(); i < e; ++i)
@@ -1245,8 +1247,7 @@ void IntegerRelation::eliminateVarUsingEquality(unsigned col, unsigned eqIdx) {
 }
 
 void IntegerRelation::reduceUsingEqualities(const IntegerRelation &eqs) {
-  assert(space.isCompatible(eqs.getSpace()) &&
-         getNumLocalVars() == eqs.getNumLocalVars() &&
+  assert(space.isEqual(eqs.getSpace()) &&
          "spaces (including locals) must match");
   if (eqs.getNumEqualities() == 0)
     return;
