@@ -1988,3 +1988,13 @@ TEST(IntegerPolyhedronTest, gistStrideInFinerStrideUnchanged) {
              "(x) : (x - 10*(x floordiv 10) == 0)",
              "(x) : (x - 3200*(x floordiv 3200) == 0)");
 }
+
+TEST(IntegerPolyhedronTest, gistImplicitEqualityGcdTighteningYieldsEmpty) {
+  // 3*x - y >= 0 together with context -3*x + y >= 0 becomes the implicit
+  // equality 3*x == y. Eliminating y turns 1 <= y <= 2 into 3*x >= 1 and
+  // 3*x <= 2, which GCD-tighten to x >= 1 and x <= 0 (rationally empty after
+  // rebuilding the Simplex).
+  expectGist(parseIntegerPolyhedron(
+                 "(x, y) : (3*x - y >= 0, y - 1 >= 0, -y + 2 >= 0)"),
+             parseIntegerPolyhedron("(x, y) : (-3*x + y >= 0)"), empty(2));
+}

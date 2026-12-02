@@ -1681,6 +1681,10 @@ void IntegerRelation::gistAligned(const IntegerRelation &ctx) {
     simplex = Simplex(ctx);
     moveLocalInequalitiesFirst();
     simplex.intersectIntegerRelation(*this);
+    if (simplex.isEmpty()) {
+      *this = getEmpty(getSpace());
+      return;
+    }
   }
 
   // Remove the constraints of `this` that are redundant in the context.
