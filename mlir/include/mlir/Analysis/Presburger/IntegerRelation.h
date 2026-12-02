@@ -687,11 +687,17 @@ public:
   /// `context` are never introduced into `this`.
   ///
   /// If `context` is obviously empty (see `isObviouslyEmpty`), `this` becomes
-  /// the universe. Otherwise, if the intersection of `this` and `context` is
-  /// found to be empty (including when `context` itself turns out to be
+  /// the universe. Otherwise, if `context` has no constraints (the universe),
+  /// `removeRedundantConstraints` is applied (rational redundancy with GCD
+  /// tightening) and unused local variables are removed. For a non-trivial
+  /// context, if the intersection of `this` and `context` is found to be empty
+  /// rationally (including when `context` itself turns out to be rationally
   /// empty), `this` becomes empty. Redundancy of inequalities is
   /// integer-exact: an inequality is removed if no integer point of the
-  /// context and the remaining constraints violates it. Equalities are removed
+  /// context and the remaining constraints violates it (note that if `context`
+  /// is rationally non-empty but integer-empty and only inequalities remain,
+  /// all inequalities are dropped and `this` becomes the universe, which still
+  /// has the same empty intersection with `context`). Equalities are removed
   /// using rational reasoning (Simplex), GCD tightening and Gaussian
   /// elimination, so some equalities that are only redundant over the integers
   /// may be kept.
@@ -700,16 +706,16 @@ public:
   /// variables are aligned internally and may differ.
   ///
   /// This is a port of ISL's `isl_basic_map_gist`, with the following
-  /// deviations, due to the current lack of support in FPL for ISL
-  /// functionality.
+  /// deviations, due to the current lack of support in Presburger for ISL
+  /// functionality:
   ///
   /// - no stride simplification (missing `isl_set_get_stride_info`);
   /// - implicit equalities of the context are not detected (missing affine hull
-  ///   computation).
-  /// - no variable compression (missing isl_mat_variable_compression); the
+  ///   computation);
+  /// - no variable compression (missing `isl_mat_variable_compression`); the
   ///   equalities are handled by Simplex and `reduceUsingEqualities` instead;
   /// - the constraints are only partitioned into those involving locals and
-  ///   those that do not, rather than fully sorted;
+  ///   those that do not, rather than fully sorted.
   void gist(const IntegerRelation &context);
 
   /// Converts variables of kind srcKind in the range [varStart, varLimit) to
