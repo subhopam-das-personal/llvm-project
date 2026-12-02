@@ -1998,3 +1998,16 @@ TEST(IntegerPolyhedronTest, gistImplicitEqualityGcdTighteningYieldsEmpty) {
                  "(x, y) : (3*x - y >= 0, y - 1 >= 0, -y + 2 >= 0)"),
              parseIntegerPolyhedron("(x, y) : (-3*x + y >= 0)"), empty(2));
 }
+
+TEST(IntegerPolyhedronTest,
+     gistRestoresNestedDivWithEqualityWithoutDuplicates) {
+  // e0 = x floordiv 2 (inequality bounds), e1 defined by e0 - 2*e1 == 0.
+  // The context defines e0, so e0's bounds are dropped and restored; e1's
+  // equality is never dropped and must not be duplicated during restoration.
+  IntegerPolyhedron set = parseIntegerPolyhedron(
+      "(x, e0, e1) : (x - 2*e0 >= 0, -x + 2*e0 + 1 >= 0, e0 - 2*e1 == 0)");
+  set.convertToLocal(VarKind::SetDim, 1, 3);
+  IntegerPolyhedron context =
+      parseIntegerPolyhedron("(x) : (x - 2*(x floordiv 2) >= 0)");
+  expectGist(set, context, set, /*expectedNumConstraints=*/3);
+}

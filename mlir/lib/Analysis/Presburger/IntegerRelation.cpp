@@ -1719,6 +1719,17 @@ void IntegerRelation::gistAligned(const IntegerRelation &ctx) {
   // have lost their division representation. Since the definition of a local
   // may use other locals (nested divisions), this is iterated to a fixpoint,
   // recomputing the representations and used columns after each addition.
+  auto hasEquality = [&](ArrayRef<DynamicAPInt> eq) {
+    for (unsigned r = 0, e = getNumEqualities(); r < e; ++r) {
+      ArrayRef<DynamicAPInt> row = getEquality(r);
+      if (row == eq ||
+          llvm::all_of(llvm::zip_equal(row, eq), [](const auto &pair) {
+            return std::get<0>(pair) == -std::get<1>(pair);
+          }))
+        return true;
+    }
+    return false;
+  };
   llvm::SmallBitVector readded(numLocals);
   bool changed = true;
   while (changed) {
@@ -1730,13 +1741,16 @@ void IntegerRelation::gistAligned(const IntegerRelation &ctx) {
           isColZero(localOffset + i))
         continue;
       if (def.isEq) {
-        addEquality(def.first);
+        if (!hasEquality(def.first)) {
+          addEquality(def.first);
+          changed = true;
+        }
       } else {
         addInequality(def.first);
         addInequality(def.second);
+        changed = true;
       }
       readded[i] = true;
-      changed = true;
     }
     if (changed)
       removeTrivialRedundancy();
