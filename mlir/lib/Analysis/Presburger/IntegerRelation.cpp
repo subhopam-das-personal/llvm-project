@@ -1499,21 +1499,33 @@ void IntegerRelation::gist(const IntegerRelation &context) {
   assert(space.isCompatible(context.getSpace()) &&
          "Spaces must be compatible.");
 
+  auto removeUnusedLocals = [&]() {
+    unsigned localOffset = getVarKindOffset(VarKind::Local);
+    for (unsigned i = getNumLocalVars(); i-- > 0;)
+      if (isColZero(localOffset + i))
+        removeVar(VarKind::Local, i);
+  };
+
   // Trivial cases.
-  if (getNumConstraints() == 0)
+  if (getNumConstraints() == 0) {
+    removeVarRange(VarKind::Local, 0, getNumLocalVars());
     return;
+  }
   if (context.isObviouslyEmpty()) {
     // The universe, without any local variables.
     clearConstraints();
     removeVarRange(VarKind::Local, 0, getNumLocalVars());
     return;
   }
-  if (isObviouslyEmpty())
+  if (isObviouslyEmpty()) {
+    *this = getEmpty(getSpaceWithoutLocals());
     return;
+  }
   // In the universe context, only the constraints that are redundant on their
   // own can be removed.
   if (context.getNumConstraints() == 0) {
     removeRedundantConstraints();
+    removeUnusedLocals();
     return;
   }
 
@@ -1532,10 +1544,7 @@ void IntegerRelation::gist(const IntegerRelation &context) {
 
   // Drop the local variables that are no longer used, in particular those
   // that were only added to align the locals with the context.
-  unsigned localOffset = getVarKindOffset(VarKind::Local);
-  for (unsigned i = getNumLocalVars(); i-- > 0;)
-    if (isColZero(localOffset + i))
-      removeVar(VarKind::Local, i);
+  removeUnusedLocals();
 }
 
 void IntegerRelation::gistAligned(const IntegerRelation &ctx) {

@@ -2011,3 +2011,22 @@ TEST(IntegerPolyhedronTest,
       parseIntegerPolyhedron("(x) : (x - 2*(x floordiv 2) >= 0)");
   expectGist(set, context, set, /*expectedNumConstraints=*/3);
 }
+
+TEST(IntegerPolyhedronTest, gistCanonicalizesObviouslyEmptyAndUnusedLocals) {
+  // An obviously empty set with extra constraints and locals is canonicalized
+  // to a single-constraint empty set with no locals.
+  IntegerPolyhedron emptyWithExtras =
+      parseIntegerPolyhedron("(x, e) : (x >= 0, -x + 10 >= 0, -1 >= 0)");
+  emptyWithExtras.convertToLocal(VarKind::SetDim, 1, 2);
+  IntegerPolyhedron gist =
+      expectGist(emptyWithExtras, parseIntegerPolyhedron("(x) : (x >= 0)"),
+                 empty(1), /*expectedNumConstraints=*/1);
+  EXPECT_EQ(gist.getNumLocalVars(), 0u);
+
+  // A universe set with unused locals strips those locals.
+  IntegerPolyhedron univWithLocal(PresburgerSpace::getSetSpace(1, 0, 1));
+  IntegerPolyhedron univGist =
+      expectGist(univWithLocal, parseIntegerPolyhedron("(x) : (x >= 0)"),
+                 universe(1), /*expectedNumConstraints=*/0);
+  EXPECT_EQ(univGist.getNumLocalVars(), 0u);
+}
