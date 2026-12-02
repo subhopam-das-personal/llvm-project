@@ -750,10 +750,16 @@ SmallVector<unsigned, 8> IntMatrix::rowReduce(ArrayRef<unsigned> cols) {
     if (pivotRow == numRows)
       break;
     std::optional<unsigned> foundRow;
+    DynamicAPInt minAbs;
     for (unsigned r = pivotRow; r < numRows; ++r) {
-      if (at(r, col) != 0) {
+      DynamicAPInt val = abs(at(r, col));
+      if (val == 0)
+        continue;
+      if (!foundRow || val < minAbs) {
         foundRow = r;
-        break;
+        minAbs = val;
+        if (minAbs == 1)
+          break;
       }
     }
     if (!foundRow)

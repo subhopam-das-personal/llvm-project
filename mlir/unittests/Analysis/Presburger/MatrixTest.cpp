@@ -559,7 +559,8 @@ TEST(MatrixTest, rowReduce) {
     IntMatrix mat = makeIntMatrix(3, 3, {{2, 4, 2}, {1, 3, 5}, {3, 7, 7}});
     SmallVector<unsigned, 8> pivotCols = mat.rowReduce({0, 1});
     EXPECT_THAT(pivotCols, testing::ElementsAre(0u, 1u));
-    checkMatEqual(mat, makeIntMatrix(3, 3, {{1, 0, -7}, {0, 1, 4}, {0, 0, 0}}));
+    checkMatEqual(mat,
+                  makeIntMatrix(3, 3, {{1, 0, -7}, {0, -1, -4}, {0, 0, 0}}));
   }
 
   // Reverse column order pivots on later columns first.
@@ -584,12 +585,20 @@ TEST(MatrixTest, rowReduce) {
   }
 
   // Inconsistent system leaves a trailing row with zero variable columns and
-  // a non-zero trailing column.
+  // a non-zero trailing column, preferring the smallest-magnitude pivot row.
   {
     IntMatrix mat = makeIntMatrix(2, 3, {{2, 4, 6}, {1, 2, 5}});
     SmallVector<unsigned, 8> pivotCols = mat.rowReduce({0, 1});
     EXPECT_THAT(pivotCols, testing::ElementsAre(0u));
-    checkMatEqual(mat, makeIntMatrix(2, 3, {{1, 2, 3}, {0, 0, 1}}));
+    checkMatEqual(mat, makeIntMatrix(2, 3, {{1, 2, 5}, {0, 0, -1}}));
+  }
+
+  // Prefers the row with smallest non-zero absolute value in the pivot column.
+  {
+    IntMatrix mat = makeIntMatrix(2, 3, {{6, 1, 5}, {2, 1, 3}});
+    SmallVector<unsigned, 8> pivotCols = mat.rowReduce({0});
+    EXPECT_THAT(pivotCols, testing::ElementsAre(0u));
+    checkMatEqual(mat, makeIntMatrix(2, 3, {{2, 1, 3}, {0, -1, -2}}));
   }
 
   // Empty matrix and empty column list.
