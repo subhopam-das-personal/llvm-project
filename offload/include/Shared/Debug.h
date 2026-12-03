@@ -504,7 +504,7 @@ shouldPrintDebug(const char *Component, const char *Type, uint32_t &Level) {
   case OMP_INFOTYPE_PLUGIN_KERNEL:
     return "PluginKernel";
   case OMP_INFOTYPE_DATA_TRANSFER:
-    return "DataCopy";
+    return "DataTransfer";
   case OMP_INFOTYPE_EMPTY_MAPPING:
     return "EmptyMapping";
   default:
